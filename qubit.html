@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qubit Simulator</title>
+  <style>
+    body { margin: 0; background: #111; color: #0f0; font-family: 'Courier New'; text-align: center; }
+    canvas { margin: 20px; }
+    .controls { margin: 10px; }
+    button, input { margin: 5px; padding: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Qubit Simulator</h1>
+  <canvas id="canvas" width="400" height="400"></canvas>
+  <div class="controls">
+    <button onclick="applyH()">Hadamard (H)</button>
+    <button onclick="applyX()">Pauli-X</button>
+    <button onclick="measure()">Measure</button>
+    <button onclick="reset()">Reset</button>
+  </div>
+  <div id="state">|ψ⟩ = |0⟩</div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let theta = 0, phi = 0; // Bloch sphere angles
+
+    function drawBlochSphere() {
+      ctx.clearRect(0, 0, 400, 400);
+      const cx = 200, cy = 200, r = 150;
+
+      // Sphere
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.strokeStyle = '#333'; ctx.stroke();
+
+      // Axes
+      ctx.beginPath(); ctx.moveTo(cx-r, cy); ctx.lineTo(cx+r, cy); ctx.strokeStyle = '#666'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy-r); ctx.lineTo(cx, cy+r); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + r*Math.cos(phi)*Math.sin(theta), cy - r*Math.cos(theta)); ctx.stroke();
+
+      // Vector
+      const vx = r * Math.sin(theta) * Math.cos(phi);
+      const vy = r * Math.sin(theta) * Math.sin(phi);
+      const vz = r * Math.cos(theta);
+      const px = cx + vx, py = cy - vz;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.strokeStyle = '#0f0'; ctx.lineWidth = 3; ctx.stroke();
+
+      // Labels
+      ctx.fillStyle = '#0f0'; ctx.font = '12px Courier';
+      ctx.fillText('|0⟩', cx-10, cy-r-10); ctx.fillText('|1⟩', cx-10, cy+r+20);
+    }
+
+    function updateState() {
+      const a = Math.cos(theta/2);
+      const b = Math.sin(theta/2) * Math.cplx(Math.cos(phi), Math.sin(phi));
+      document.getElementById('state').textContent = 
+        `|ψ⟩ = ${a.toFixed(2)}|0⟩ + (${b.re.toFixed(2)}${b.im >= 0 ? '+' : ''}${b.im.toFixed(2)}i)|1⟩`;
+    }
+
+    function Math.cplx(r, i) { return {re: r, im: i}; }
+
+    function applyH() {
+      theta = Math.PI/2; phi = 0;
+      drawBlochSphere(); updateState();
+    }
+
+    function applyX() {
+      theta = Math.PI - theta;
+      drawBlochSphere(); updateState();
+    }
+
+    function measure() {
+      const p0 = Math.cos(theta/2)**2;
+      if (Math.random() < p0) { theta = 0; } else { theta = Math.PI; }
+      drawBlochSphere(); updateState();
+    }
+
+    function reset() {
+      theta = 0; phi = 0;
+      drawBlochSphere(); updateState();
+    }
+
+    drawBlochSphere(); updateState();
+  </script>
+</body>
+</html>
